@@ -1,0 +1,832 @@
+//Main.java
+import java.util.Scanner;
+
+public class Main {
+    private static Scanner scanner = new Scanner(System.in);
+    private static AuthService authService = new AuthService();
+
+    public static void main(String[] args) {
+        System.out.println("==================================================");
+        System.out.println("|          SELAMAT DATANG DI TOKO AZKIA          |");
+        System.out.println("|             Toko Es Krim & Es Lilin            |");
+        System.out.println("|                                                |");
+        System.out.println("|        Kami menyediakan berbagai varian        |");
+        System.out.println("|    Es krim dan Es lilin untuk anda nikmatin    |");
+        System.out.println("==================================================");
+
+        while (true) {
+            System.out.println("\n=== MENU UTAMA ===");
+            System.out.println("1. Login");
+            System.out.println("2. Daftar Akun Pelanggan");
+            System.out.println("3. Keluar");
+            System.out.print("Pilih menu: ");
+
+            int pilihan = Integer.parseInt(scanner.nextLine());
+
+            switch (pilihan) {
+                case 1:
+                    login();
+                    break;
+                case 2:
+                    daftarPelanggan();
+                    break;
+                case 3:
+                    System.out.println("Terima kasih telah menggunakan Aplikasi Toko Azkia!");
+                    System.exit(0);
+                default:
+                    System.out.println("Pilihan tidak valid!");
+            }
+        }
+    }
+
+    private static void login() {
+        System.out.println("\n=== LOGIN ===");
+        System.out.print("Username: ");
+        String username = scanner.nextLine();
+        System.out.print("Password: ");
+        String password = scanner.nextLine();
+
+        User user = authService.login(username, password);
+        if (user != null) {
+            System.out.println("Login berhasil! Selamat datang, " + user.getNama());
+
+            if (user.getRole().equals("admin")) {
+                MenuAdmin menuAdmin = new MenuAdmin(user);
+                menuAdmin.tampilkanMenu();
+            } else {
+                MenuPelanggan menuPelanggan = new MenuPelanggan(user);
+                menuPelanggan.tampilkanMenu();
+            }
+        } else {
+            System.out.println("Login gagal! Username atau password salah.");
+        }
+    }
+
+    private static void daftarPelanggan() {
+        System.out.println("\n=== DAFTAR AKUN PELANGGAN ===");
+        System.out.print("Nama lengkap: ");
+        String nama = scanner.nextLine();
+        System.out.print("Username: ");
+        String username = scanner.nextLine();
+        System.out.print("Password: ");
+        String password = scanner.nextLine();
+        System.out.print("Alamat: ");
+        String alamat = scanner.nextLine();
+        System.out.print("Nomor telepon: ");
+        String telepon = scanner.nextLine();
+
+        boolean sukses = authService.daftarPelanggan(nama, username, password, alamat, telepon);
+        if (sukses) {
+            System.out.println("Pendaftaran berhasil! Silakan login.");
+        } else {
+            System.out.println("Pendaftaran gagal! Username mungkin sudah digunakan.");
+        }
+    }
+}
+
+//User.Java
+
+public class User {
+
+    private String id;
+    private String nama;
+    private String username;
+    private String password;
+    private String alamat;
+    private String telepon;
+    private String role; // "admin" atau "pelanggan"
+
+    public User(String id, String nama, String username, String password,
+                String alamat, String telepon, String role) {
+        this.id = id;
+        this.nama = nama;
+        this.username = username;
+        this.password = password;
+        this.alamat = alamat;
+        this.telepon = telepon;
+        this.role = role;
+    }
+
+    public String getId() { return id; }
+    public String getNama() { return nama; }
+    public String getUsername() { return username; }
+    public String getPassword() { return password; }
+    public String getAlamat() { return alamat; }
+    public String getTelepon() { return telepon; }
+    public String getRole() { return role; }
+}
+
+//Produk.java
+
+public class Produk {
+    private String id;
+    private String nama;
+    private String kategori;
+    private String rasa;
+    private double harga;
+    private int stok;
+
+    public Produk(String id, String nama, String kategori, String rasa, double harga, int stok) {
+        this.id = id;
+        this.nama = nama;
+        this.kategori = kategori;
+        this.rasa = rasa;
+        this.harga = harga;
+        this.stok = stok;
+    }
+
+    public String getId() { return id; }
+    public String getNama() { return nama; }
+    public String getKategori() { return kategori; }
+    public String getRasa() { return rasa; }
+    public double getHarga() { return harga; }
+    public int getStok() { return stok; }
+
+    public void setNama(String nama) { this.nama = nama; }
+    public void setKategori(String kategori) { this.kategori = kategori; }
+    public void setRasa(String rasa) { this.rasa = rasa; }
+    public void setHarga(double harga) { this.harga = harga; }
+    public void setStok(int stok) { this.stok = stok; }
+}
+
+//AuthService.java
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public class AuthService {
+    private Map<String, User> users = new HashMap<>();
+
+
+    public AuthService() {
+        // data untuk admin
+        User admin = new User(
+                "admin-001",
+                "Administrator Toko Azkia",
+                "admin",
+                "adminAzkia",
+                "Mertosanan Kulon, Potorono, Bangutapan, Bantul, Yogyakarta",
+                "081234567890",
+                "admin"
+        );
+        users.put("admin", admin);
+    }
+
+    public User login(String username, String password) {
+        User user = users.get(username);
+
+        if (user != null && user.getPassword().equals(password)) {
+            return user;
+        }
+
+        return null;
+    }
+
+    public boolean daftarPelanggan(String nama, String username, String password,
+                                   String alamat, String telepon) {
+        if (users.containsKey(username)) {
+            return false;
+        }
+
+        String id = "user-" + UUID.randomUUID().toString().substring(0, 8);
+
+        User pelanggan = new User(id, nama, username, password, alamat, telepon, "pelanggan");
+
+        users.put(username, pelanggan);
+
+        return true;
+    }
+
+    public void tampilkanSemuaUser() {
+        System.out.println("\n=== DAFTAR SEMUA USER ===");
+        for (User user : users.values()) {
+            System.out.println("Username: " + user.getUsername());
+            System.out.println("Nama: " + user.getNama());
+            System.out.println("Role: " + user.getRole());
+            System.out.println("-------------------");
+        }
+    }
+
+    public int getJumlahUser() {
+        return users.size();
+    }
+}
+
+//ProdukService.Java
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ProdukService {
+    private List<Produk> produkList = new ArrayList<>();
+    private int produkCount = 0;
+
+    public ProdukService() {
+        tambahProduk("Es Krim Coklat", "es_krim", "Coklat", 15000, 50);
+        tambahProduk("Es Krim Vanilla", "es_krim", "Vanilla", 12000, 30);
+        tambahProduk("Es Krim Stroberi", "es_krim", "Stroberi", 13000, 40);
+        tambahProduk("Es Lilin Jeruk", "es_lilin", "Jeruk", 3000, 100);
+        tambahProduk("Es Lilin Mangga", "es_lilin", "Mangga", 3500, 80);
+        tambahProduk("Es Lilin Leci", "es_lilin", "Leci", 4000, 60);
+    }
+
+    public void tambahProduk(String nama, String kategori, String rasa, double harga, int stok) {
+        produkCount++;
+        String id = "PRD" + String.format("%03d", produkCount);
+        Produk produk = new Produk(id, nama, kategori, rasa, harga, stok);
+        produkList.add(produk);
+    }
+
+    public List<Produk> getAllProduk() {
+        return new ArrayList<>(produkList);
+    }
+
+    public List<Produk> getProdukByKategori(String kategori) {
+        List<Produk> filtered = new ArrayList<>();
+        for (Produk produk : produkList) {
+            if (produk.getKategori().equals(kategori)) {
+                filtered.add(produk);
+            }
+        }
+        return filtered;
+    }
+
+    public Produk getProdukById(String id) {
+        for (Produk produk : produkList) {
+            if (produk.getId().equals(id)) {
+                return produk;
+            }
+        }
+        return null;
+    }
+
+    public boolean updateProduk(String id, String nama, String kategori, String rasa, double harga, int stok) {
+        Produk produk = getProdukById(id);
+        if (produk != null) {
+            produk.setNama(nama);
+            produk.setKategori(kategori);
+            produk.setRasa(rasa);
+            produk.setHarga(harga);
+            produk.setStok(stok);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean hapusProduk(String id) {
+        Produk produk = getProdukById(id);
+        if (produk != null) {
+            produkList.remove(produk);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean updateStok(String id, int jumlah) {
+        Produk produk = getProdukById(id);
+        if (produk != null && produk.getStok() + jumlah >= 0) {
+            produk.setStok(produk.getStok() + jumlah);
+            return true;
+        }
+        return false;
+    }
+}
+//transaksi.java
+
+package com.tokoasa.model;
+
+import java.util.Date;
+import java.util.List;
+
+public class Transaksi {
+    private String id;
+    private String userId;
+    private Date tanggal;
+    private List<ItemTransaksi> items;
+    private double totalHarga;
+    private String status; // "pending", "diproses", "selesai"
+
+    public Transaksi(String id, String userId, Date tanggal, List<ItemTransaksi> items, double totalHarga, String status) {
+        this.id = id;
+        this.userId = userId;
+        this.tanggal = tanggal;
+        this.items = items;
+        this.totalHarga = totalHarga;
+        this.status = status;
+    }
+
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
+    public Date getTanggal() { return tanggal; }
+    public void setTanggal(Date tanggal) { this.tanggal = tanggal; }
+    public List<ItemTransaksi> getItems() { return items; }
+    public void setItems(List<ItemTransaksi> items) { this.items = items; }
+    public double getTotalHarga() { return totalHarga; }
+    public void setTotalHarga(double totalHarga) { this.totalHarga = totalHarga; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+}
+
+class ItemTransaksi {
+    private String produkId;
+    private String produkNama;
+    private int jumlah;
+    private double hargaSatuan;
+    private double subtotal;
+
+    public ItemTransaksi(String produkId, String produkNama, int jumlah, double hargaSatuan) {
+        this.produkId = produkId;
+        this.produkNama = produkNama;
+        this.jumlah = jumlah;
+        this.hargaSatuan = hargaSatuan;
+        this.subtotal = jumlah * hargaSatuan;
+    }
+
+    public String getProdukId() { return produkId; }
+    public String getProdukNama() { return produkNama; }
+    public int getJumlah() { return jumlah; }
+    public double getHargaSatuan() { return hargaSatuan; }
+    public double getSubtotal() { return subtotal; }
+}
+
+
+//MenuAdmin.java
+
+import java.util.Scanner;
+
+public class MenuAdmin {
+    private Scanner scanner = new Scanner(System.in);
+    private User admin;
+    private PesananService pesananService;
+
+    public MenuAdmin(User admin) {
+        this.admin = admin;
+        this.pesananService = new PesananService();
+    }
+
+    public void tampilkanMenu() {
+        while (true) {
+            System.out.println("\n=== MENU ADMIN ===");
+            System.out.println("1. Kelola Data Produk");
+            System.out.println("2. Kelola Pesanan");
+            System.out.println("3. Laporan Penjualan");
+            System.out.println("4. Kelola Akun Pelanggan");
+            System.out.println("5. Profil Admin");
+            System.out.println("6. Logout");
+            System.out.print("Pilih menu: ");
+
+            int pilihan = Integer.parseInt(scanner.nextLine());
+
+            switch (pilihan) {
+                case 1:
+                    kelolaProduk();
+                    break;
+                case 2:
+                    kelolaPesanan();
+                    break;
+                case 3:
+                    laporanPenjualan();
+                    break;
+                case 4:
+                    kelolaAkunPelanggan();
+                    break;
+                case 5:
+                    tampilkanProfil();
+                    break;
+                case 6:
+                    System.out.println("Anda telah logout.");
+                    return;
+                default:
+                    System.out.println("Pilihan tidak valid!");
+            }
+        }
+    }
+
+    private void kelolaPesanan() {
+        while (true) {
+            System.out.println("\n=== KELOLA PESANAN ===");
+            System.out.println("1. Lihat Semua Pesanan");
+            System.out.println("2. Lihat Pesanan Tertentu");
+            System.out.println("3. Update Status Pesanan");
+            System.out.println("4. Hapus Pesanan");
+            System.out.println("5. Kembali ke Menu Admin");
+            System.out.print("Pilih menu: ");
+
+            int pilihan = Integer.parseInt(scanner.nextLine());
+
+            switch (pilihan) {
+                case 1:
+                    lihatSemuaPesanan();
+                    break;
+                case 2:
+                    lihatPesananTertentu();
+                    break;
+                case 3:
+                    updateStatusPesanan();
+                    break;
+                case 4:
+                    hapusPesanan();
+                    break;
+                case 5:
+                    return;
+                default:
+                    System.out.println("Pilihan tidak valid!");
+            }
+        }
+    }
+
+    private void lihatSemuaPesanan() {
+        System.out.println("\n=== SEMUA PESANAN ===");
+        pesananService.tampilkanSemuaPesanan();
+    }
+
+    private void lihatPesananTertentu() {
+        System.out.print("\nMasukkan ID Pesanan: ");
+        String idPesanan = scanner.nextLine();
+        pesananService.tampilkanDetailPesanan(idPesanan);
+    }
+
+    private void updateStatusPesanan() {
+        System.out.println("\n=== UPDATE STATUS PESANAN ===");
+        lihatSemuaPesanan();
+
+        System.out.print("\nMasukkan ID Pesanan: ");
+        String idPesanan = scanner.nextLine();
+
+        System.out.println("Status saat ini:");
+        System.out.println("1. MENUNGGU");
+        System.out.println("2. DIPROSES");
+        System.out.println("3. DIKIRIM");
+        System.out.println("4. SELESAI");
+        System.out.println("5. DIBATALKAN");
+
+        System.out.print("Pilih status baru (1-5): ");
+        int statusPilihan = Integer.parseInt(scanner.nextLine());
+
+        String status = "";
+        switch (statusPilihan) {
+            case 1: status = "MENUNGGU"; break;
+            case 2: status = "DIPROSES"; break;
+            case 3: status = "DIKIRIM"; break;
+            case 4: status = "SELESAI"; break;
+            case 5: status = "DIBATALKAN"; break;
+            default:
+                System.out.println("Status tidak valid!");
+                return;
+        }
+
+        boolean sukses = pesananService.updateStatusPesanan(idPesanan, status);
+        if (sukses) {
+            System.out.println("Status pesanan berhasil diupdate!");
+        } else {
+            System.out.println("Gagal mengupdate status pesanan.");
+        }
+    }
+
+    private void hapusPesanan() {
+        System.out.print("\nMasukkan ID Pesanan yang akan dihapus: ");
+        String idPesanan = scanner.nextLine();
+
+        System.out.print("Apakah Anda yakin? (YA/TIDAK): ");
+        String konfirmasi = scanner.nextLine();
+
+        if (konfirmasi.equalsIgnoreCase("YA")) {
+            boolean sukses = pesananService.hapusPesanan(idPesanan);
+            if (sukses) {
+                System.out.println("Pesanan berhasil dihapus!");
+            } else {
+                System.out.println("Gagal menghapus pesanan.");
+            }
+        }
+    }
+
+    private void kelolaProduk() {
+        System.out.println("\nFitur kelola produk akan segera hadir!");
+    }
+
+    private void laporanPenjualan() {
+        System.out.println("\nFitur laporan penjualan akan segera hadir!");
+    }
+
+    private void kelolaAkunPelanggan() {
+        System.out.println("\nFitur kelola akun pelanggan akan segera hadir!");
+    }
+
+    private void tampilkanProfil() {
+        System.out.println("\n=== PROFIL ADMIN ===");
+        System.out.println("Nama: " + admin.getNama());
+        System.out.println("Username: " + admin.getUsername());
+        System.out.println("Role (Admin/Pelanggan): " + admin.getRole());
+    }
+}
+
+
+//pesananService.java
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public class PesananService {
+    private Map<String, Pesanan> pesananMap = new HashMap<>();
+    private Map<Integer, Map<String, Object>> produkMap = new HashMap<>();
+
+    public PesananService() {
+
+        inisialisasiProduk();
+    }
+
+    private void inisialisasiProduk() {
+        produkMap.put(1, Map.of("nama", "Es Krim Cup", "harga", 10000.0));
+        produkMap.put(2, Map.of("nama", "Es Krim Cone", "harga", 12000.0));
+        produkMap.put(3, Map.of("nama", "Es Lilin Coklat", "harga", 5000.0));
+        produkMap.put(4, Map.of("nama", "Es Lilin Stroberi", "harga", 5000.0));
+        produkMap.put(5, Map.of("nama", "Es Lilin Vanila", "harga", 5000.0));
+    }
+
+    public boolean buatPesanan(String userId, int produkId, int jumlah,
+                               String catatan, String metodePembayaran) {
+        if (!produkMap.containsKey(produkId)) {
+            System.out.println("Produk tidak ditemukan!");
+            return false;
+        }
+
+        if (jumlah <= 0) {
+            System.out.println("Jumlah harus lebih dari 0!");
+            return false;
+        }
+
+        String id = UUID.randomUUID().toString().substring(0, 8);
+        Map<String, Object> produk = produkMap.get(produkId);
+        String namaProduk = (String) produk.get("nama");
+        double hargaSatuan = (double) produk.get("harga");
+
+        Pesanan pesanan = new Pesanan(id, userId, produkId, namaProduk,
+                jumlah, hargaSatuan, catatan, metodePembayaran);
+
+        pesananMap.put(id, pesanan);
+        return true;
+    }
+
+    public void tampilkanPesananPelanggan(String userId) {
+        boolean found = false;
+        for (Pesanan pesanan : pesananMap.values()) {
+            if (pesanan.getUserId().equals(userId)) {
+                pesanan.tampilkanDetail();
+                System.out.println("---------------------");
+                found = true;
+            }
+        }
+        if (!found) {
+            System.out.println("Belum ada pesanan.");
+        }
+    }
+
+    public void tampilkanSemuaPesanan() {
+        if (pesananMap.isEmpty()) {
+            System.out.println("Belum ada pesanan.");
+            return;
+        }
+
+        for (Pesanan pesanan : pesananMap.values()) {
+            pesanan.tampilkanDetail();
+            System.out.println("=====================");
+        }
+    }
+
+    public void tampilkanDetailPesanan(String idPesanan) {
+        Pesanan pesanan = pesananMap.get(idPesanan);
+        if (pesanan != null) {
+            pesanan.tampilkanDetail();
+        } else {
+            System.out.println("Pesanan tidak ditemukan!");
+        }
+    }
+
+    public boolean batalkanPesanan(String idPesanan, String userId) {
+        Pesanan pesanan = pesananMap.get(idPesanan);
+        if (pesanan != null && pesanan.getUserId().equals(userId)
+                && !pesanan.getStatus().equals("SELESAI")
+                && !pesanan.getStatus().equals("DIBATALKAN")) {
+            pesanan.setStatus("DIBATALKAN");
+            return true;
+        }
+        return false;
+    }
+
+    public boolean updateStatusPesanan(String idPesanan, String status) {
+        Pesanan pesanan = pesananMap.get(idPesanan);
+        if (pesanan != null) {
+            pesanan.setStatus(status);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean hapusPesanan(String idPesanan) {
+        if (pesananMap.containsKey(idPesanan)) {
+            pesananMap.remove(idPesanan);
+            return true;
+        }
+        return false;
+    }
+
+    public List<Pesanan> getPesananByUser(String userId) {
+        List<Pesanan> result = new ArrayList<>();
+        for (Pesanan pesanan : pesananMap.values()) {
+            if (pesanan.getUserId().equals(userId)) {
+                result.add(pesanan);
+            }
+        }
+        return result;
+    }
+}
+
+
+//Pesanan.java
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+public class Pesanan {
+    private String id;
+    private String userId;
+    private int produkId;
+    private String namaProduk;
+    private int jumlah;
+    private double hargaSatuan;
+    private double totalHarga;
+    private String catatan;
+    private String status;
+    private String metodePembayaran;
+    private LocalDateTime tanggalPesanan;
+
+    public Pesanan(String id, String userId, int produkId, String namaProduk,
+                   int jumlah, double hargaSatuan, String catatan,
+                   String metodePembayaran) {
+        this.id = id;
+        this.userId = userId;
+        this.produkId = produkId;
+        this.namaProduk = namaProduk;
+        this.jumlah = jumlah;
+        this.hargaSatuan = hargaSatuan;
+        this.totalHarga = jumlah * hargaSatuan;
+        this.catatan = catatan;
+        this.status = "MENUNGGU";
+        this.metodePembayaran = metodePembayaran;
+        this.tanggalPesanan = LocalDateTime.now();
+    }
+
+    public String getId() { return id; }
+    public String getUserId() { return userId; }
+    public int getProdukId() { return produkId; }
+    public String getNamaProduk() { return namaProduk; }
+    public int getJumlah() { return jumlah; }
+    public double getHargaSatuan() { return hargaSatuan; }
+    public double getTotalHarga() { return totalHarga; }
+    public String getCatatan() { return catatan; }
+    public String getStatus() { return status; }
+    public String getMetodePembayaran() { return metodePembayaran; }
+    public LocalDateTime getTanggalPesanan() { return tanggalPesanan; }
+
+    public void setStatus(String status) { this.status = status; }
+
+    public void tampilkanDetail() {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+        System.out.println("ID Pesanan: " + id);
+        System.out.println("Produk: " + namaProduk);
+        System.out.println("Jumlah: " + jumlah);
+        System.out.println("Harga Satuan: Rp " + String.format("%,.0f", hargaSatuan));
+        System.out.println("Total Harga: Rp " + String.format("%,.0f", totalHarga));
+        System.out.println("Catatan: " + (catatan.isEmpty() ? "-" : catatan));
+        System.out.println("Status: " + status);
+        System.out.println("Metode Pembayaran: " + metodePembayaran);
+        System.out.println("Tanggal Pesanan: " + tanggalPesanan.format(formatter));
+    }
+}
+
+
+//MenuPelanggan.java
+
+import javax.management.relation.Role;
+import java.util.Scanner;
+
+public class MenuPelanggan {
+    private Scanner scanner = new Scanner(System.in);
+    private User pelanggan;
+    private PesananService pesananService;
+
+    public MenuPelanggan(User pelanggan) {
+        this.pelanggan = pelanggan;
+        this.pesananService = new PesananService();
+    }
+
+    public void tampilkanMenu() {
+        while (true) {
+            System.out.println("\n=== MENU PELANGGAN ===");
+            System.out.println("Selamat datang, " + pelanggan.getNama());
+            System.out.println("1. Lihat Menu Es Krim & Es Lilin");
+            System.out.println("2. Buat Pesanan");
+            System.out.println("3. Lihat Pesanan Saya");
+            System.out.println("4. Batalkan Pesanan");
+            System.out.println("5. Profil Saya");
+            System.out.println("6. Logout");
+            System.out.print("Pilih menu: ");
+
+            int pilihan = Integer.parseInt(scanner.nextLine());
+
+            switch (pilihan) {
+                case 1:
+                    lihatMenuProduk();
+                    break;
+                case 2:
+                    buatPesanan();
+                    break;
+                case 3:
+                    lihatPesananSaya();
+                    break;
+                case 4:
+                    batalkanPesanan();
+                    break;
+                case 5:
+                    tampilkanProfil();
+                    break;
+                case 6:
+                    System.out.println("Anda telah logout.");
+                    return;
+                default:
+                    System.out.println("Pilihan tidak valid!");
+            }
+        }
+    }
+
+    private void lihatMenuProduk() {
+        System.out.println("\n=== MENU PRODUK ===");
+        System.out.println("1. Es Krim Cup - Rp 10,000");
+        System.out.println("2. Es Krim Cone - Rp 12,000");
+        System.out.println("3. Es Lilin Coklat - Rp 5,000");
+        System.out.println("4. Es Lilin Stroberi - Rp 5,000");
+        System.out.println("5. Es Lilin Vanila - Rp 5,000");
+        System.out.println("6. Sundae Coklat - Rp 15,000");
+        System.out.println("7. Sundae Stroberi - Rp 15,000");
+    }
+
+    private void buatPesanan() {
+        System.out.println("\n=== BUAT PESANAN ===");
+        lihatMenuProduk();
+
+        System.out.print("\nPilih nomor produk: ");
+        int nomorProduk = Integer.parseInt(scanner.nextLine());
+
+        System.out.print("Jumlah: ");
+        int jumlah = Integer.parseInt(scanner.nextLine());
+
+        System.out.print("Catatan (opsional): ");
+        String catatan = scanner.nextLine();
+
+        System.out.print("Metode pembayaran (TUNAI/TRANSFER): ");
+        String metodePembayaran = scanner.nextLine();
+
+        boolean sukses = pesananService.buatPesanan(pelanggan.getId(), nomorProduk, jumlah, catatan, metodePembayaran);
+        if (sukses) {
+            System.out.println("Pesanan berhasil dibuat!");
+        } else {
+            System.out.println("Gagal membuat pesanan.");
+        }
+    }
+
+    private void lihatPesananSaya() {
+        System.out.println("\n=== PESANAN SAYA ===");
+        pesananService.tampilkanPesananPelanggan(pelanggan.getId());
+    }
+
+    private void batalkanPesanan() {
+        System.out.println("\n=== BATALKAN PESANAN ===");
+        lihatPesananSaya();
+
+        System.out.print("\nMasukkan ID pesanan yang akan dibatalkan: ");
+        String idPesanan = scanner.nextLine();
+
+        boolean sukses = pesananService.batalkanPesanan(idPesanan, pelanggan.getId());
+        if (sukses) {
+            System.out.println("Pesanan berhasil dibatalkan!");
+        } else {
+            System.out.println("Gagal membatalkan pesanan.");
+        }
+    }
+
+    private void tampilkanProfil() {
+        System.out.println("\n=== PROFIL SAYA ===");
+        System.out.println("Nama: " + pelanggan.getNama());
+        System.out.println("Username: " + pelanggan.getUsername());
+        System.out.println("Alamat: " + pelanggan.getAlamat());
+        System.out.println("Telepon: " + pelanggan.getTelepon());
+        System.out.println("Role (Admin/Pelanggan): " + pelanggan.getRole());
+    }
+}
+
